@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A bouquet for Ugyen Tshomo</title>
+<meta name="claude:search" content="A virtual bouquet for Ugyen Tshomo with lilac roses, white alstroemeria, eucalyptus, lilac paper and a satin bow in 3D. The flowers bloom as you arrive, petals drift down, and you can turn, zoom and replay the bloom.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9e2f4;--low:#f8e8ee;--ink:#4f3a70;--rose:#c3a2ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1636;--low:#3b2146;--ink:#eee6ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1636;--low:#3b2146;--ink:#eee6ff}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%}
+body{background:linear-gradient(175deg,var(--bg),var(--low));color:var(--ink);font-family:'Cormorant Garamond',Georgia,serif;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+#stage{flex:1;width:100%;min-height:0;cursor:grab;touch-action:none;outline-offset:-4px;background:radial-gradient(circle at 50% 38%,#fff9 0,#c3a2ff4d 28%,#ffb8d626 48%,transparent 68%)}
+canvas{display:block}
+h1{font-family:'Great Vibes',cursive;font-weight:400;font-size:clamp(3rem,12vw,5.2rem);letter-spacing:.02em;line-height:1.25;padding:0 20px;text-shadow:0 0 10px var(--rose),0 0 30px var(--rose);}
+canvas{image-rendering:pixelated}
+h1{position:relative;margin-bottom:18px}
+h1 canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+@keyframes fade{from{opacity:0}}
+@keyframes write{from{clip-path:inset(-30% 100% -30% 0);opacity:0}to{clip-path:inset(-30% 0 -30% 0);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}canvas{image-rendering:pixelated}
+</style>
+</head>
+<body>
+<div id="stage" tabindex="0" role="img" aria-label="Glowing 3D bouquet. Drag or use arrow keys to turn it."></div>
+<h1>Ugyen Tshomo</h1>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const stage=document.getElementById('stage');
+try{
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(36,1,.1,100);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb08090,.7));
+const sun=new THREE.DirectionalLight(0xffffff,.4);sun.position.set(3,5,6);scene.add(sun);
+const bouquet=new THREE.Group();scene.add(bouquet);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+const gc=document.createElement('canvas');gc.width=gc.height=128;
+const g=gc.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);
+gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.4)');gr.addColorStop(1,'rgba(255,255,255,0)');
+g.fillStyle=gr;g.fillRect(0,0,128,128);
+const glowTex=new THREE.CanvasTexture(gc);
+function glow(color,size,opacity){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,opacity,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  s.scale.set(size,size,1);return s;
+}
+const mat=(c,e)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,roughness:.65,side:THREE.DoubleSide});
+function petalGeo(w,h,cup,curl,ruffle=0){
+  const geo=new THREE.PlaneGeometry(1,1,12,10),p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const u=p.getX(i)*2,v=p.getY(i)+.5;
+    const half=w*Math.pow(Math.sin(Math.PI*(.08+v*.8)),.6)/2;
+    const r=ruffle*v*v*Math.sin(u*11);
+    p.setXYZ(i,u*half,v*h-(v>.8?u*u*h*.14:0)+r*.6,-cup*u*u*w+curl*v*v*h+r);
+  }
+  geo.computeVertexNormals();return geo;
+}
+/* entrance: each part has a start time */
+const parts=[],petals=[],stems=[];
+const tint=(c,k)=>new THREE.Color(c).lerp(new THREE.Color(0xffffff),k);
+function flower(type,c){
+  const f=new THREE.Group();
+  const layers=type=='alst'?[[3,.34,.8,.95,.1,.1,0],[3,.25,.74,.7,.15,0,0]]
+    :type=='rose'?[[3,.34,.42,.08,-.3,0,0],[4,.45,.47,.3,-.2,.08,0],[5,.55,.53,.55,-.05,.16,0],[5,.68,.59,.85,.08,.24,0],[6,.76,.64,1.2,.18,.3,0]]
+    :[[6,.3,.4,.2,0,.1,.05],[8,.4,.5,.55,0,.15,.06],[10,.46,.6,.95,0,.2,.07],[11,.5,.68,1.35,0,.2,.07]];
+  layers.forEach(([n,w,h,tilt,curl,pale,ruf],l)=>{
+    const m=mat(tint(c,pale),.3),geo=petalGeo(w,h,.4,curl,ruf);
+    for(let i=0;i<n;i++){
+      const pivot=new THREE.Group();pivot.rotation.y=i/n*Math.PI*2+l*(type=='alst'?1.05:.9);
+      const petal=new THREE.Mesh(geo,m);petal.userData={tilt,f};petals.push(petal);
+      pivot.add(petal);f.add(pivot);
+    }
+  });
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xc7a6ff,opacity:.28,transparent:true,depthWrite:false}));
+  halo.scale.set(2.1,2.1,1);halo.position.y=.35;f.add(halo);
+  return f;
+}
+function pop(o,at,size=1){o.userData.at=at;o.userData.size=size;parts.push(o);bouquet.add(o);}
+function tube(pts,r,color){
+  const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),30,r,7),mat(color,.2));
+  stems.push(t);bouquet.add(t);
+}
+const up=V(0,1,0),P=(px,py,z=0)=>V((px-453)/150,(700-py)/150,z),tie=P(455,925,.3);
+const aim=(o,d)=>o.quaternion.setFromUnitVectors(up,d.normalize());
+function head(type,px,py,z,c,size,i){
+  const at=P(px,py,z),f=flower(type,c),d=V(at.x*.2,at.y*.12+.2,1);
+  f.position.copy(at);aim(f,d);pop(f,1.8+i*.08,size);
+  tube([tie,at.clone().lerp(tie,.5).setZ(z*.3),at.clone().addScaledVector(d,-.1)],.025,0x5d7d55);
+  if(type=='alst'){
+    const m=mat(0xe8c95a,.4),g=new THREE.SphereGeometry(.035,8,6);
+    for(let k=0;k<9;k++){const q=new THREE.Mesh(g,m);q.position.set(Math.cos(k*2.4)*.02*k,.2,Math.sin(k*2.4)*.02*k);f.add(q);}
+  }
+}
+/* placed to follow the photo: x, y, depth, type, colour, size */
+[['rose',535,258,0,0xbfa5dc,.8],['rose',325,325,.3,0xbba3d8,1],['rose',460,380,.1,0xb79ad2,.8],['rose',595,355,.5,0xb99fd8,1],
+['rose',755,375,.3,0xb597d6,.85],['rose',238,450,.6,0xb68fcf,.8],['rose',355,442,.8,0xb59bd8,1],['rose',622,438,.7,0xbda6da,.95],
+['rose',800,470,.4,0xb89cd9,.9],['rose',450,495,1,0xab8ccf,.8],['rose',515,548,1.1,0xa985cc,.75],['rose',612,538,1.2,0xb08ed2,.9],
+['rose',298,632,1,0x9f86c8,.9],['rose',408,620,.8,0xa68cc8,.85],['rose',550,620,1.4,0xab85cc,1.05],['rose',490,702,1.3,0xa486c9,1],
+['carn',370,702,1.1,0xf8f6f2,.95],['carn',185,412,.1,0x8a68d0,.55],['carn',155,465,.3,0x8a68d0,.55],['carn',685,548,.9,0xa47ade,.55],
+['carn',735,522,.8,0x8a62d0,.6],['carn',812,550,.6,0x8a62d0,.6],['carn',370,290,-.2,0xeadfea,.6],['alst',745,282,0,0xf6f4ec,.85],
+['alst',815,380,0,0xf6f4ec,.7],['alst',515,465,.7,0xf6f4ec,.8],['alst',190,520,.7,0xf6f4ec,.75],['alst',215,580,1,0xf6f4ec,.8],
+['alst',310,518,.9,0xf6f4ec,.8],['alst',390,385,0,0xf6f4ec,.7]].forEach((r,i)=>head(...r,i));
+/* stock florets */
+[[595,665],[640,655],[665,685],[605,705],[630,722],[575,700],[655,665],[610,685]].forEach(([px,py],i)=>head('alst',px,py,1.3+(i%3)*.08,0xdcd2f2,.25,20+i));
+/* eucalyptus and blade leaves */
+const euc=new THREE.SphereGeometry(.3,16,10),eucM=[mat(0x738f87,.15),mat(0x8aa59c,.15)];
+[[100,540,.6,1],[515,325,.4,.95],[540,400,.1,1],[405,645,1.5,1],[690,480,.9,.9],[645,620,1,.9],[250,710,.6,.9],[335,540,1.2,.5],[385,560,1.25,.55],[300,375,.4,.4],[175,385,.2,.35],[725,440,.7,.7],[360,515,1.1,.4]]
+.forEach(([px,py,z,n],i)=>{const l=new THREE.Mesh(euc,eucM[i%2]);l.scale.z=.06;const g=new THREE.Group();g.add(l);g.position.copy(P(px,py,z));g.rotation.set(-.3,(i%3-1)*.5,i);pop(g,1.4+i*.08,n);});
+const leafGeo=petalGeo(.3,1,.5,.1),dark=mat(0x3f5e40,.12);
+for(let i=0;i<46;i++){
+  const a=i*2.4,r=Math.sqrt(i/46),px=470+Math.cos(a)*r*300,py=515+Math.sin(a)*r*215,tip=P(px,py,-.5+(i%4)*.2),from=tip.clone().lerp(tie,.3);
+  const l=new THREE.Mesh(leafGeo,dark),d=tip.sub(from);l.position.copy(from);aim(l,d.clone());pop(l,1+i*.02,d.length()*1.1);
+}
+[[665,265],[825,287],[135,650],[150,610],[750,455]].forEach(([px,py],i)=>{
+  const tip=P(px,py,.3),from=tip.clone().lerp(tie,.45),d=tip.sub(from),l=new THREE.Mesh(leafGeo,dark);
+  l.position.copy(from);aim(l,d.clone());pop(l,1.5+i*.1,d.length());
+});
+/* wrapping paper: a surface stretched between a top edge and a bottom edge */
+function sheet(top,bot,c,bulge,at,glowing=.22){
+  const curve=a=>new THREE.CatmullRomCurve3(a.map(q=>P(...q)));
+  const T=curve(top),B=curve(bot),geo=new THREE.PlaneGeometry(1,1,28,12),p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const u=p.getX(i)+.5,v=p.getY(i)+.5,q=B.getPoint(u).lerp(T.getPoint(u),v);
+    p.setXYZ(i,q.x,q.y,q.z+Math.sin(v*Math.PI)*bulge);
+  }
+  geo.computeVertexNormals();const m=new THREE.Mesh(geo,mat(c,glowing));pop(m,at);
+}
+const lilac=0xcdbbe4,pale=0xd7d8e2;
+sheet([[62,290,-.8],[240,235,-1],[422,175,-1.1],[480,330,-1]],[[200,700,-.5],[330,850,0],[430,920,.1],[480,920,.1]],lilac,-.3,.3);
+sheet([[450,260,-1.3],[655,228,-1.3],[690,400,-1.2]],[[420,920,-.2],[470,920,-.2],[520,900,-.2]],0xe6e6ec,-.2,.4);
+sheet([[650,320,-.9],[888,328,-.5],[850,480,-.3]],[[430,920,.1],[500,920,.1],[640,860,.2]],lilac,-.3,.5);
+sheet([[5,443,.2],[95,520,.7],[200,690,1.2],[330,750,1.7],[520,800,1.5]],[[90,640,.3],[180,760,.8],[300,915,1.1],[420,920,1.2],[470,900,1.3]],lilac,.25,.6);
+sheet([[885,522,.2],[800,640,.8],[720,730,1.4],[620,760,1.7],[455,880,1.6]],[[880,625,.3],[760,790,.8],[620,900,1.1],[500,925,1.2],[410,905,1.4]],lilac,.25,.7);
+sheet([[272,730,1.6],[380,765,1.8],[500,765,1.8],[525,820,1.7]],[[330,850,1.6],[410,890,1.6],[450,900,1.7],[470,880,1.7]],pale,.15,.8);
+sheet([[800,715,1],[700,745,1.4],[600,775,1.6]],[[700,800,1],[640,850,1.3],[560,880,1.5]],pale,.1,.9);
+sheet([[375,915,.8],[455,915,1],[560,915,.8]],[[338,1205,.7],[450,1250,1.1],[605,1210,.7]],lilac,.35,.4);
+sheet([[440,940,1.45],[470,940,1.45]],[[435,1235,1.45],[535,1245,1.35]],pale,.1,.5);
+/* satin bow */
+const satin=new THREE.MeshPhongMaterial({color:0xc4b0ee,emissive:0x2c2250,specular:0xffffff,shininess:50,side:THREE.DoubleSide});
+function ribbon(pts,w,at){
+  const c=new THREE.CatmullRomCurve3(pts.map(q=>P(...q))),geo=new THREE.PlaneGeometry(1,1,40,1),p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const u=p.getX(i)+.5,q=c.getPoint(u),t=c.getTangent(u),n=V(-t.y,t.x,0).normalize().multiplyScalar(p.getY(i)*w);
+    p.setXYZ(i,q.x+n.x,q.y+n.y,q.z+n.z);
+  }
+  geo.computeVertexNormals();pop(new THREE.Mesh(geo,satin),at);
+}
+ribbon([[462,930,1.9],[390,920,2],[330,960,2],[345,1010,2],[405,990,2],[462,935,1.9]],.2,2.4);
+ribbon([[465,930,1.9],[540,930,2],[605,970,2],[590,1015,2],[530,990,2],[468,935,1.9]],.2,2.5);
+ribbon([[455,935,1.95],[410,1010,2.1],[385,1120,1.9],[410,1225,1.9]],.23,2.7);
+ribbon([[475,935,1.95],[505,1020,2.1],[545,1100,1.9],[515,1215,1.9]],.23,2.8);
+ribbon([[445,930,2],[465,922,2.1],[485,932,2]],.17,3);
+/* petals drifting down */
+const flakeGeo=petalGeo(.13,.17,.6,.2),flakeMat=mat(0xcbb0ee,.45),flakes=[];
+for(let i=0;i<40;i++){
+  const p=new THREE.Mesh(flakeGeo,flakeMat);
+  p.userData={x:(Math.random()-.5)*9,y:Math.random()*9,z:Math.random()*3-1,v:.35+Math.random()*.5};
+  scene.add(p);flakes.push(p);
+}
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* drifting bokeh lights and a soft rim light */
+const lights=[];
+for(let i=0;i<55;i++){
+  const big=i<12,o=glow([0xffffff,0xc7a6ff,0xffb8d6][i%3],big?.7+Math.random()*.8:.08+Math.random()*.14,big?.22:.9);
+  o.position.set((Math.random()-.5)*11,(Math.random()-.5)*10,big?-3:Math.random()*4-1.5);
+  o.userData={y:o.position.y,p:Math.random()*6,base:o.material.opacity};scene.add(o);lights.push(o);
+}
+const rim=new THREE.DirectionalLight(0xffb8e0,.3);rim.position.set(-5,2,1);scene.add(rim);
+let start=null,res=0;
+const sharp=Math.min(devicePixelRatio,2);
+/* pixelated copies of the two lines of lettering */
+const words=[...document.querySelectorAll('h1')].map(el=>{const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');el.appendChild(c);return{el,c,text:el.firstChild.textContent};});
+function letters(r){
+  words.forEach(({el,c,text})=>{
+    const done=r>=sharp;
+    el.style.color=el.style.textShadow='';c.hidden=done;
+    if(done)return;
+    const css=getComputedStyle(el),color=css.color,size=parseFloat(css.fontSize),w=el.clientWidth,h=el.clientHeight;
+    c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));
+    const x=c.getContext('2d');x.scale(c.width/w,c.height/h);
+    x.font=css.fontStyle+' '+size+'px '+css.fontFamily;x.textAlign='center';x.textBaseline='middle';
+    x.fillStyle=color;x.shadowColor='#c3a2ff';x.shadowBlur=el.tagName=='H1'?14:0;
+    const pt=parseFloat(css.paddingTop);x.fillText(text,w/2,pt+(h-pt-parseFloat(css.paddingBottom))/2,w);
+    el.style.color='transparent';el.style.textShadow='none';
+  });
+}
+stage.ondblclick=()=>{start=null;res=0;};
+const ease=t=>{t=Math.max(0,Math.min(1,t));return 1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2);};
+let rotY=0,rotX=0,zoom=1,held=false;const ptr=new Map();let pinch=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);ptr.set(e.pointerId,e);held=true;};
+stage.onpointermove=e=>{
+  const last=ptr.get(e.pointerId);if(!last)return;
+  ptr.set(e.pointerId,e);
+  if(ptr.size>1){
+    const [a,b]=[...ptr.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    if(pinch)zoom=clamp(zoom*pinch/d,.55,1.6);pinch=d;
+  }else{
+    rotY+=(e.clientX-last.clientX)*.01;rotX=clamp(rotX+(e.clientY-last.clientY)*.006,-.4,.8);
+  }
+};
+stage.onpointerup=stage.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0;held=ptr.size>0;};
+stage.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom+e.deltaY*.001,.55,1.6);},{passive:false});
+stage.onkeydown=e=>{
+  if(e.key=='ArrowLeft')rotY-=.2;
+  if(e.key=='ArrowRight')rotY+=.2;
+};
+function size(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+}
+new ResizeObserver(size).observe(stage);size();
+R.setAnimationLoop(ms=>{
+  if(start===null)start=ms;
+  const t=still?99:(ms-start)/1000;
+  /* pixel in: resolution climbs in steps from big blocks to sharp */
+  const steps=[.18,.22,.26,.31,.37,.44,.52,.63,.78,sharp];
+  const want=still?sharp:steps[Math.min(steps.length-1,Math.floor(t/.42))];
+  if(want!==res){res=want;R.setPixelRatio(res);letters(res);}
+  parts.forEach(o=>{
+    const k=Math.max(.001,ease((t-o.userData.at)/1.1)),n=o.userData.size;
+    o.scale.set(o.userData.wide?k:k*n,k*n,o.userData.wide?k:k*n);
+  });
+  petals.forEach(p=>{p.rotation.x=.04+(p.userData.tilt-.04)*ease((t-p.userData.f.userData.at-.4)/2);});
+  stems.forEach(m=>{const k=Math.max(0,Math.min(1,(t-.9)/1.8));m.geometry.setDrawRange(0,Math.floor(k*30)*42);});
+  flakes.forEach(p=>{
+    const d=p.userData,y=4.5-((d.y+ms/1000*d.v)%9);
+    p.visible=!still;p.position.set(d.x+Math.sin(ms/900+d.y)*.3,y,d.z);p.rotation.set(ms/900*d.v+d.y,ms/1300+d.x,d.y);
+  });
+  const sway=still||held?0:Math.sin(ms/2600)*.16;
+  bouquet.rotation.set(rotX,rotY+sway,0);
+  bouquet.position.y=still?0:Math.sin(ms/1900)*.07;
+  lights.forEach(o=>{const d=o.userData,w=still?0:ms/1000;o.position.y=d.y+Math.sin(w*.4+d.p)*.3;o.material.opacity=d.base*(.7+.3*Math.sin(w*1.6+d.p));});
+  const dist=Math.max(12.6,10.6/cam.aspect)*zoom*(1+.25*(1-Math.min(1,t/4.5))**2);
+  cam.position.set(0,0,dist);cam.lookAt(0,0,0);
+  R.render(scene,cam);
+});
+}catch(e){
+  stage.hidden=true;
+}
+</script>
+</body>
+</html>
